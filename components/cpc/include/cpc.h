@@ -216,6 +216,9 @@ void cpc_keys_up(void);
 int cpc_ascii_key(char c, bool *shift);
 
 /* Type text: one key every few frames, from the emulation (the firmware
- * scans the keyboard 50 times a second). Replaces what's still queued.
+ * scans the keyboard 50 times a second), after what's still being typed
+ * (256 characters waiting at most: the rest left out)
  */
 void cpc_type(const char *text);
+/* Whether a key of typed text is still to come or still down */
+bool cpc_typing(void);

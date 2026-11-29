@@ -126,12 +126,16 @@ static void mouse(int dx, int dy, uint8_t buttons)
 
 /* ---- Typing ---- */
 
-#define TYPE_MAX    256
+#define TYPE_MAX    256         /* power of two */
 #define KEY_SHIFT   21
 
+/* The text to type: cpc_type() adds at s_type_in, the emulation types from
+ * s_type_out (counts that run on); s_type_frame: the frames into the
+ * character at s_type_out
+ */
 static char s_type[TYPE_MAX];
-static volatile int s_type_len;
-static int s_type_pos, s_type_frame;
+static uint32_t s_type_in, s_type_out;
+static int s_type_frame;
 
 int cpc_ascii_key(char c, bool *shift)
 {
@@ -172,25 +176,37 @@ int cpc_ascii_key(char c, bool *shift)
 
 void cpc_type(const char *text)
 {
-    s_type_len = 0;
-    s_type_pos = 0;
-    snprintf(s_type, sizeof(s_type), "%s", text);
-    __atomic_store_n(&s_type_len, (int)strlen(s_type), __ATOMIC_RELEASE);
+    LOCK();
+    uint32_t in = s_type_in;
+    for (; *text && in - __atomic_load_n(&s_type_out, __ATOMIC_ACQUIRE) < TYPE_MAX; text++) {
+        s_type[in++ % TYPE_MAX] = *text;
+    }
+    __atomic_store_n(&s_type_in, in, __ATOMIC_RELEASE);
+    UNLOCK();
+}
+
+bool cpc_typing(void)
+{
+    return __atomic_load_n(&s_type_in, __ATOMIC_ACQUIRE) != __atomic_load_n(&s_type_out, __ATOMIC_ACQUIRE);
+}
+
+static void type_next(void)
+{
+    __atomic_store_n(&s_type_out, s_type_out + 1, __ATOMIC_RELEASE);
+    s_type_frame = 0;
 }
 
 /* Each character: keys down for 2 frames, up for 2 */
 static void type_frame(void)
 {
-    int len = __atomic_load_n(&s_type_len, __ATOMIC_ACQUIRE);
-    if (s_type_pos >= len) {
+    if (s_type_out == __atomic_load_n(&s_type_in, __ATOMIC_ACQUIRE)) {
         return;
     }
     bool shift;
-    int key = cpc_ascii_key(s_type[s_type_pos], &shift);
+    int key = cpc_ascii_key(s_type[s_type_out % TYPE_MAX], &shift);
     int phase = s_type_frame++;
     if (key < 0) {
-        s_type_pos++;
-        s_type_frame = 0;
+        type_next();
         return;
     }
     if (phase == 0) {
@@ -202,8 +218,7 @@ static void type_frame(void)
         in.matrix[key >> 3] |= 1u << (key & 7);
         in.matrix[KEY_SHIFT >> 3] |= 1u << (KEY_SHIFT & 7);
     } else if (phase >= 3) {
-        s_type_pos++;
-        s_type_frame = 0;
+        type_next();
     }
 }
 

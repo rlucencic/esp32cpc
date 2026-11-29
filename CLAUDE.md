@@ -59,7 +59,7 @@ bash -c '. $IDF_PATH/export.sh >/dev/null 2>&1; \
 Console commands: the shared ones (`s` `L` `r` `F` `t` `i`, see
 `emu/console.h`) and the CPC's (`main/main.c`): `k <n>` tap CPC key number
 n (line * 8 + bit, 18 = RETURN), `K <n> 0|1`, `T <text>` type (`\n` =
-RETURN), `j <bits>` joystick, `m dx dy btn` mouse, `R <model>` restart as
+RETURN; after what's still being typed), `j <bits>` joystick, `m dx dy btn` mouse, `R <model>` restart as
 0 464 .. 4 6128 Plus.
 
 ## M5Stack Tab5
