@@ -96,7 +96,7 @@ typedef struct {
     bool extend_border;
     uint8_t ivr;
     bool raster_int;
-    struct {
+    struct cpc_asic_dma {
         uint16_t addr, loop_addr;
         uint8_t prescaler;
         bool enabled, int_pending;

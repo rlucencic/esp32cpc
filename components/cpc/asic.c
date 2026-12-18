@@ -184,7 +184,7 @@ void asic_dma(void)
     bool changed = false;
     const uint8_t *ram = cpc.cfg.ram;
     for (int c = 0; c < 3; c++) {
-        typeof(asic.dma[0]) *ch = &asic.dma[c];
+        struct cpc_asic_dma *ch = &asic.dma[c];
         if (!ch->enabled) {
             continue;
         }
