@@ -168,6 +168,12 @@ static inline bool cpc_disk_create(const char *path, uint32_t bytes)
 typedef upd765_status_t cpc_disk_status_t;
 static inline void cpc_disk_status(cpc_disk_status_t *status) { upd765_disk_status(status); }
 
+/* ---- Cassette tape (.cdt / .tzx) ---- */
+bool cpc_tape_insert(const char *path);
+void cpc_tape_eject(void);
+const char *cpc_tape_path(void);
+bool cpc_tape_playing(void);
+
 /* ---- Cartridge slot ----
  *
  * A Plus cartridge (.cpr), or expansion ROMs (.rom, 16 KB, with or

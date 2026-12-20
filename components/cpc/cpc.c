@@ -3,9 +3,12 @@
  * loop, and the Symbiface II clock.
  */
 #include <stdlib.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <time.h>
 #include "cpc_internal.h"
+#include "cpc_cdt.h"
 #include "emudbg.h"
 #ifdef CPC_PROFILE
 #include "esp_cpu.h"
@@ -159,6 +162,87 @@ static void rtc_write(uint8_t v)
     s_cmos[reg] = v;
 }
 
+/* ---- Cassette tape (CDT/TZX) ---- */
+
+static uint8_t *s_tape_buf;
+static size_t s_tape_size;
+static char s_tape_path[256];
+static cpc_cdt_t s_cdt;
+static uint32_t s_tape_rem;
+
+static inline void tape_advance_us(int us)
+{
+    if (!s_cdt.playing || !(cpc.ppi_c & 0x10) || us <= 0) {
+        return;
+    }
+    uint32_t num = (uint32_t)us * 7u + s_tape_rem;
+    s_tape_rem = num & 1u;
+    cpc_cdt_advance(&s_cdt, num >> 1);
+}
+
+bool cpc_tape_insert(const char *path)
+{
+    if (path == NULL || path[0] == '\0') {
+        return false;
+    }
+    FILE *f = fopen(path, "rb");
+    if (f == NULL) {
+        return false;
+    }
+    if (fseek(f, 0, SEEK_END) != 0) {
+        fclose(f);
+        return false;
+    }
+    long len = ftell(f);
+    if (len <= 0 || len > 4 * 1024 * 1024 || fseek(f, 0, SEEK_SET) != 0) {
+        fclose(f);
+        return false;
+    }
+    uint8_t *buf = malloc((size_t)len);
+    if (buf == NULL) {
+        fclose(f);
+        return false;
+    }
+    if (fread(buf, 1, (size_t)len, f) != (size_t)len) {
+        free(buf);
+        fclose(f);
+        return false;
+    }
+    fclose(f);
+    cpc_cdt_t tmp;
+    if (!cpc_cdt_open(&tmp, buf, (size_t)len)) {
+        free(buf);
+        return false;
+    }
+    free(s_tape_buf);
+    s_tape_buf = buf;
+    s_tape_size = (size_t)len;
+    s_cdt = tmp;
+    s_tape_rem = 0;
+    snprintf(s_tape_path, sizeof(s_tape_path), "%s", path);
+    return true;
+}
+
+void cpc_tape_eject(void)
+{
+    free(s_tape_buf);
+    s_tape_buf = NULL;
+    s_tape_size = 0;
+    s_tape_path[0] = '\0';
+    memset(&s_cdt, 0, sizeof(s_cdt));
+    s_tape_rem = 0;
+}
+
+const char *cpc_tape_path(void)
+{
+    return s_tape_path[0] ? s_tape_path : NULL;
+}
+
+bool cpc_tape_playing(void)
+{
+    return s_cdt.playing && (cpc.ppi_c & 0x10) != 0;
+}
+
 /* ---- PPI and the AY behind it ---- */
 
 static void ppi_port_c_changed(void)
@@ -202,8 +286,8 @@ static uint8_t ppi_read(int port)
     case 0:
         return (cpc.ppi_control & 0x10) ? psg_read() : cpc.ppi_a;
     case 1:
-        /* tape in 0, printer busy, no /EXP, 50 Hz, Amstrad, VSYNC */
-        return 0x5E | (video_vsync() ? 1 : 0);
+        /* tape in (bit 7), printer busy, no /EXP, 50 Hz, Amstrad, VSYNC */
+        return 0x5E | (video_vsync() ? 1 : 0) | ((s_cdt.playing && s_cdt.level) ? 0x80 : 0);
     case 2:
         return cpc.ppi_c;
     default:
@@ -216,7 +300,11 @@ static uint8_t ppi_read(int port)
 static inline void io_sync(int at)
 {
     if (at > cpc.io_at) {
-        video_run(at - cpc.io_at);
+        int dt = at - cpc.io_at;
+        video_run(dt);
+        if (s_cdt.playing) {
+            tape_advance_us(dt);
+        }
         cpc.io_at = at;
     }
 }
@@ -323,6 +411,10 @@ void cpc_reset(void)
     cpc.ppi_a = cpc.ppi_c = 0;
     cpc.ppi_control = 0x82;
     cpc.io_at = 0;
+    if (s_tape_buf && s_tape_size) {
+        cpc_cdt_open(&s_cdt, s_tape_buf, s_tape_size);
+        s_tape_rem = 0;
+    }
     s_carry = 0;
     cart_apply();
     asic_reset();
@@ -411,7 +503,11 @@ void CPC_HOT cpc_run_frame(void)
         cpc.io_at = 0;
         int n = z80_step();
         if (n > cpc.io_at) {
-            video_run(n - cpc.io_at);
+            int dt = n - cpc.io_at;
+            video_run(dt);
+            if (s_cdt.playing) {
+                tape_advance_us(dt);
+            }
         }
         budget -= n;
     }
