@@ -45,12 +45,16 @@ clean:
 .PHONY: all clean
 
 .PHONY: check
-check: $(BUILD)/cdt_test $(BUILD)/crtc_diag_test
+check: $(BUILD)/cdt_test $(BUILD)/crtc_diag_test $(BUILD)/tape_io_test
 	./$(BUILD)/cdt_test
 	./$(BUILD)/crtc_diag_test
+	./$(BUILD)/tape_io_test
 
 $(BUILD)/cdt_test: cdt_test.c $(BUILD)/cpc/cdt.o
 	$(CC) $(CFLAGS) $^ -o $@
 
 $(BUILD)/crtc_diag_test: crtc_diag_test.c $(BUILD)/cpc/video.o
 	$(CC) $(CFLAGS) $^ -o $@
+
+$(BUILD)/tape_io_test: tape_io_test.c $(CPC_OBJS)
+	$(CC) $(CFLAGS) $^ -lm -lpthread -o $@
