@@ -43,3 +43,14 @@ clean:
 	rm -rf $(BUILD)
 
 .PHONY: all clean
+
+.PHONY: check
+check: $(BUILD)/cdt_test $(BUILD)/crtc_diag_test
+	./$(BUILD)/cdt_test
+	./$(BUILD)/crtc_diag_test
+
+$(BUILD)/cdt_test: cdt_test.c $(BUILD)/cpc/cdt.o
+	$(CC) $(CFLAGS) $^ -o $@
+
+$(BUILD)/crtc_diag_test: crtc_diag_test.c $(BUILD)/cpc/video.o
+	$(CC) $(CFLAGS) $^ -o $@
