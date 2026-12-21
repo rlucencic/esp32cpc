@@ -144,7 +144,10 @@ bash -c '. $IDF_PATH/export.sh >/dev/null 2>&1; \
   system or IBM format by track 0's lowest sector ID, AMSDOS's fixed
   parameter blocks (40 tracks, 64 entries, 1 KB blocks).
 - `cart.c`: `.cpr` (RIFF AMS!, cbNN chunks) or expansion ROMs into slots
-  1-6, 8-15 (NAME_1.ROM brings NAME_2.ROM ...). Inserting resets.
+  1-6, 8-15 (NAME_1.ROM brings NAME_2.ROM ...). Inserting resets. A file
+  that's neither (an expansion ROM's first byte, its type, is 0-2) is
+  refused with a message; a `.cpr` on a 464/664/6128 stays in, unused,
+  with a message and "(needs a Plus)" on the web page (2026-12-21).
 - `input.c`: input queue from other tasks, matrix, joystick, AMX mouse (one
   step per row 9 selection), Symbiface II mouse FIFO, `cpc_type()`.
 

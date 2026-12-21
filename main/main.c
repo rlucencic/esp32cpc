@@ -316,7 +316,14 @@ static bool insert(int drive, const char *path)
         return false;
     }
     if (drive == DRIVE_CART) {
-        return cpc_cart_insert(path);
+        if (!cpc_cart_insert(path)) {
+            emu_set_message("Not a Plus cartridge (.CPR) or an expansion ROM (.ROM, type 0-2, up to 16 KB).");
+            return false;
+        }
+        if (cpc_cart_is_plus() && !cpc_model_is_plus(cpc_model())) {
+            emu_set_message("A Plus cartridge: it runs on the 464 Plus or 6128 Plus (the Model row).");
+        }
+        return true;
     }
     return cpc_disk_insert(drive, path);
 }

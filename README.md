@@ -82,7 +82,14 @@ all are built on the shared runtime
 - **Cartridge slot**: Plus cartridges (`.cpr`), or expansion ROMs (`.rom`,
   with or without an AMSDOS header) in the upper ROM slots, like a ROM board.
   Games converted to ROMs come in parts (`NAME_1.ROM`, `NAME_2.ROM`):
-  inserting the first brings the others along; start them with `|NAME`
+  inserting the first brings the others along; start them with `|NAME`.
+  The two kinds belong to different machines: only the **464 Plus and
+  6128 Plus** have a cartridge port (the ASIC pages the cartridge's 16 KB
+  banks in as their ROMs, and the machine boots from it: without a game's
+  `.cpr`, its system cartridge), so a `.cpr` waits for a Plus model
+  (the setup screen says so). The 464, 664 and 6128 have no cartridge
+  port; their expansion ROMs are what a ROM board on the expansion port
+  holds, and those work on every model. A file that's neither is refused
 - Disk writes go back to the SD card a second after they happen
 
 **Around it**
