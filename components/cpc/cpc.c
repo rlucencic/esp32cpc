@@ -420,6 +420,10 @@ void cpc_reset(void)
     asic_reset();
     video_reset();
     psg_reset();
+    {
+        static const upd765_wiring_t wiring = { .clock_us = video_clock };
+        upd765_wire(&wiring);
+    }
     upd765_reset();
     input_reset();
     mem_update();
