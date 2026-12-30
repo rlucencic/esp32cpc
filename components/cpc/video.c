@@ -44,6 +44,7 @@ static struct {
     int mon_limit;              /* lines drawn: WIN_LINES, or 0 in a skipped picture */
     bool draw;
     int disp_x0;              /* pixel x of CRTC char 0 on this line, INT_MIN: none */
+    int last_disp_x0;         /* last frame/line's disp_x0, for Plus border sprites */
     uint16_t sl;                /* scanlines since the frame started (ASIC) */
     uint8_t prev[16];           /* pens of the previous char (soft scroll) */
     uint64_t clock;
@@ -155,13 +156,11 @@ static void commit_black(int y)
     commit(y, black);
 }
 
-/* Plus sprites over this line's screen area */
+/* Plus sprites over this line (including left, right, top and bottom borders) */
 static void draw_sprites(void)
 {
-    int x0 = v.disp_x0;
-    int xmin = x0 + (asic.extend_border ? 16 : 0), xmax = x0 + R(1) * 16;
-    xmin = xmin < 0 ? 0 : xmin;
-    xmax = xmax > CPC_SCREEN_WIDTH ? CPC_SCREEN_WIDTH : xmax;
+    int x0 = v.disp_x0 != INT_MIN ? v.disp_x0 : v.last_disp_x0;
+    int xmin = 0, xmax = CPC_SCREEN_WIDTH;
     int line = v.sl;
     for (int s = 15; s >= 0; s--) {
         int mx = asic.spr_mx[s], my = asic.spr_my[s];
@@ -211,7 +210,7 @@ static void monitor_vsync(void)
 static void monitor_line(void)
 {
     if (v.mon_y >= 0 && v.mon_y < v.mon_limit) {
-        if (cpc.plus && v.disp_x0 != INT_MIN) {
+        if (cpc.plus && !v.vsync && (v.disp_x0 != INT_MIN || v.last_disp_x0 != INT_MIN)) {
             draw_sprites();
         }
         commit(v.mon_y, s_line);
@@ -272,6 +271,7 @@ static void CPC_HOT render_char(void)
     }
     if (v.disp_x0 == INT_MIN) {
         v.disp_x0 = (v.mon_x - v.hcc) * 16;
+        v.last_disp_x0 = v.disp_x0;
     }
     unsigned ra = v.ra;
     uint16_t ma = v.ma_row + v.hcc;
@@ -683,6 +683,7 @@ void video_reset(void)
     v.draw = true;
     v.mon_limit = WIN_LINES;
     v.disp_x0 = INT_MIN;
+    v.last_disp_x0 = INT_MIN;
     memset(s_pal, 0, sizeof(s_pal));
     memset(s_pal2, 0, sizeof(s_pal2));
     memset(v.ink, 20, sizeof(v.ink));   /* black, as s_pal, until the firmware sets them */
