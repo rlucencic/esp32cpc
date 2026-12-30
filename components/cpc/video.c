@@ -595,10 +595,23 @@ void crtc_write(uint8_t val)
 
 uint8_t crtc_read(int port)
 {
-    if (port == 3 && v.sel >= 12 && v.sel <= 17) {
-        return v.reg[v.sel];
+    uint8_t type = cpc.cfg.crtc_type;
+    if (port == 2) {
+        /* Type 1 (UM6845R) exposes status register on &BExx (bit 5 = VBlank) */
+        if (type == 1) {
+            return v.vdisp ? 0x00 : 0x20;
+        }
+        return 0xFF;
     }
-    return port == 3 ? 0 : 0xFF;
+    if (port == 3) {
+        /* Type 0 (HD6845S): R12..R17 readable; Type 1/2: R14..R17 only */
+        uint8_t first = (type == 1 || type == 2) ? 14 : 12;
+        if (v.sel >= first && v.sel <= 17) {
+            return v.reg[v.sel];
+        }
+        return 0;
+    }
+    return 0xFF;
 }
 
 bool video_vsync(void)

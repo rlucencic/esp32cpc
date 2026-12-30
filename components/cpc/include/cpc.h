@@ -69,6 +69,9 @@ typedef struct {
 
     /* CPC_SCREEN_WIDTH x CPC_SCREEN_HEIGHT RGB565 pixels */
     uint16_t *frame;
+
+    /* 6845 CRTC variant: 0 = Type 0 (HD6845S, default), 1 = Type 1 (UM6845R), 2 = Type 2 (MC6845) */
+    uint8_t crtc_type;
 } cpc_config_t;
 
 typedef struct {

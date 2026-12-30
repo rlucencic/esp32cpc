@@ -63,6 +63,18 @@ int main(void)
     check(crtc_get(15, 3) == 0x55, "Type 0: R15 readable 0x55");
     check(crtc_get(12, 2) == 0xFF, "Type 0: port 2 (&BExx) has no status register (0xFF)");
 
+    /* Type 1 (UM6845R): only R14..R17 readable, port 2 exposes VBlank status bit 5 */
+    cpc.cfg.crtc_type = 1;
+    check(crtc_get(12, 3) == 0 && crtc_get(13, 3) == 0, "Type 1: R12/R13 write-only read 0 on port 3");
+    check(crtc_get(14, 3) == 0x3F && crtc_get(15, 3) == 0x55, "Type 1: R14/R15 readable on port 3");
+    check((crtc_get(14, 2) & ~0x20) == 0, "Type 1: port 2 (&BExx) returns status register");
+
+    /* Type 2 (MC6845): only R14..R17 readable, port 2 returns 0xFF */
+    cpc.cfg.crtc_type = 2;
+    check(crtc_get(12, 3) == 0 && crtc_get(13, 3) == 0, "Type 2: R12/R13 write-only read 0 on port 3");
+    check(crtc_get(14, 3) == 0x3F && crtc_get(15, 3) == 0x55, "Type 2: R14/R15 readable on port 3");
+    check(crtc_get(14, 2) == 0xFF, "Type 2: port 2 (&BExx) returns 0xFF");
+
     printf("crtc_diag_test  %d checks, %d failed\n", s_checks, s_failed);
     return s_failed ? 1 : 0;
 }
